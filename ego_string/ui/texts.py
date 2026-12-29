@@ -73,7 +73,6 @@ def help_text() -> str:
         f"│ • /revoke — Remotely Log Out a Session\n"
         f"│ • /about  •  /ping  •  /cancel\n"
         f"╰─────────────────────────●\n\n"
-        f"🛡️ <i>Owner Panel: /owner (Set Logger ID/Pic, Start/Ping Pic, Web URL, Force-Sub)</i>\n"
         f"{_footer()}"
     )
 
