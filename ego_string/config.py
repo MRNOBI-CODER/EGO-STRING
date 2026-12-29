@@ -100,11 +100,11 @@ class Settings:
     owner_btn_url: str = field(default_factory=lambda: os.getenv("OWNER_BTN_URL", "https://t.me/EGOxCORE").strip())
     updates_url: str = field(default_factory=lambda: os.getenv("UPDATES_URL", "https://t.me/EGOxNETWORKs").strip())
     support_url: str = field(default_factory=lambda: os.getenv("SUPPORT_URL", "https://t.me/EGOxNETWORKs").strip())
-    source_url: str = field(default_factory=lambda: os.getenv("SOURCE_URL", "https://github.com/MrXjatav/EGO-STRINGBOT").strip())
+    source_url: str = field(default_factory=lambda: os.getenv("SOURCE_URL", "https://github.com/MRNOBI-CODER/EGO-STRING").strip())
 
     # Built-in Telegram Web Mini App URL (deployed from this same repo on Render/Koyeb/Railway/Heroku)
     web_app_url: str = field(default_factory=lambda: os.getenv("WEB_APP_URL", "").strip())
-    github_username: str = field(default_factory=lambda: os.getenv("GITHUB_USERNAME", "MrXjatav").strip())
+    github_username: str = field(default_factory=lambda: os.getenv("GITHUB_USERNAME", "MRNOBI-CODER").strip())
     developer_photo_url: str = field(
         default_factory=lambda: os.getenv(
             "DEVELOPER_PHOTO_URL", "https://PurviBox.vercel.app/1797962833496.jpg"
