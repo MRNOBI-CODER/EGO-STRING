@@ -48,7 +48,6 @@ async def _register_bot_commands(app: Client) -> None:
                 BotCommand("revoke", "Remotely log out a string session"),
                 BotCommand("about", "About EGO STRING & EGO NETWORKS"),
                 BotCommand("ping", "Check bot latency & uptime"),
-                BotCommand("owner", "Owner Control Panel (Admins)"),
                 BotCommand("cancel", "Cancel current process"),
             ]
         )
