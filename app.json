@@ -1,0 +1,62 @@
+{
+  "name": "EGO-STRINGBOT v5.0 Ultra",
+  "description": "Next-Gen Telegram String Session Suite (Pyrofork, Pyrogram v1/v2, Telethon, QR Login, Dual Export, Devices Viewer, Remote Revoker) by EGO NETWORKS.",
+  "repository": "https://github.com/MrXjatav/EGO-STRINGBOT",
+  "keywords": [
+    "telegram",
+    "string-session",
+    "pyrofork",
+    "telethon",
+    "qr-login",
+    "ego-networks"
+  ],
+  "env": {
+    "API_ID": {
+      "description": "Telegram API ID from my.telegram.org",
+      "required": true
+    },
+    "API_HASH": {
+      "description": "Telegram API Hash from my.telegram.org",
+      "required": true
+    },
+    "BOT_TOKEN": {
+      "description": "Bot token from @BotFather",
+      "required": true
+    },
+    "OWNER_ID": {
+      "description": "Your Telegram numeric user ID",
+      "required": true
+    },
+    "MONGO_URI": {
+      "description": "MongoDB connection string (optional)",
+      "required": false
+    },
+    "MUST_JOIN": {
+      "description": "Channel username without @ for Force-Sub (optional)",
+      "required": false,
+      "value": "EGOxNETWORKs"
+    },
+    "LOG_CHAT_ID": {
+      "description": "Optional anonymized telemetry log chat ID",
+      "required": false
+    },
+    "LOGGER_MEDIA_URL": {
+      "description": "Optional photo/video/GIF URL for Logger chat",
+      "required": false
+    },
+    "WEB_APP_URL": {
+      "description": "Deployed HTTPS URL of this app for Generate By Web Mini App button",
+      "required": false
+    },
+    "GITHUB_USERNAME": {
+      "description": "GitHub username for Web Mini App Creator Card",
+      "value": "MrXjatav",
+      "required": false
+    }
+  },
+  "buildpacks": [
+    {
+      "url": "heroku/python"
+    }
+  ]
+}

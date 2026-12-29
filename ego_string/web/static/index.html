@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EGO STRING — Telegram String Session Generator</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #070709;
+      --card: #111216;
+      --card-inner: #0b0c10;
+      --border: rgba(255, 138, 43, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --text: #f5f5f7;
+      --muted: #9a9da8;
+      --accent: #ff7a18;
+      --accent-2: #ff9f43;
+      --accent-glow: rgba(255, 122, 24, 0.35);
+      --danger: #ff4d4f;
+      --success: #22c55e;
+    }
+    [data-theme="light"] {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --card-inner: #f1f3f8;
+      --border: rgba(255, 122, 24, 0.35);
+      --border-soft: rgba(0, 0, 0, 0.08);
+      --text: #111318;
+      --muted: #5f6472;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top center, rgba(255, 122, 24, 0.14), transparent 48%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px 14px 48px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 440px; }
+    .topbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+    .theme-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 1px solid var(--border-soft); background: var(--card);
+      color: var(--text); cursor: pointer; font-size: 16px;
+      display: grid; place-items: center;
+    }
+    .hero { text-align: center; margin-bottom: 22px; }
+    .hero h1 { font-size: 28px; font-weight: 800; line-height: 1.18; letter-spacing: -0.4px; }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--muted); font-size: 13.5px; margin-top: 8px; line-height: 1.45; }
+
+    .toggle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .pill {
+      padding: 13px 12px; border-radius: 13px; border: 1px solid var(--border-soft);
+      background: var(--card); color: var(--muted); font-weight: 700; font-size: 14px;
+      cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; justify-content: center; gap: 7px;
+    }
+    .pill.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0c0e; border-color: transparent;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px; margin-top: 14px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.32);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    label span { color: var(--accent); margin-right: 4px; }
+    input {
+      width: 100%; padding: 12px 13px; border-radius: 11px;
+      border: 1px solid var(--border-soft); background: var(--card-inner);
+      color: var(--text); font-size: 14px; outline: none; transition: border 0.2s;
+    }
+    input:focus { border-color: var(--accent); }
+    .hint { font-size: 11.5px; color: var(--muted); margin: 10px 0 14px; line-height: 1.4; }
+    .hint a { color: var(--accent); text-decoration: none; font-weight: 600; }
+
+    .cta {
+      width: 100%; margin-top: 14px; padding: 14px; border-radius: 13px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0c0e; font-size: 15px; font-weight: 800; cursor: pointer;
+      box-shadow: 0 8px 22px var(--accent-glow); transition: transform 0.15s, opacity 0.2s;
+    }
+    .cta:active { transform: scale(0.98); }
+    .cta:disabled { opacity: 0.6; cursor: not-allowed; }
+    .cta.secondary { background: var(--card-inner); color: var(--text); border: 1px solid var(--border-soft); box-shadow: none; }
+
+    .status {
+      margin-top: 12px; padding: 11px 13px; border-radius: 11px; font-size: 13px;
+      display: none; line-height: 1.4;
+    }
+    .status.error { display: block; background: rgba(255, 77, 79, 0.12); border: 1px solid rgba(255, 77, 79, 0.35); color: #ff8587; }
+    .status.ok { display: block; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #6ee7b7; }
+
+    .result-box {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 13px;
+      background: var(--card-inner); border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .result-box textarea {
+      width: 100%; height: 92px; background: transparent; border: none; color: #86efac;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; resize: none; outline: none;
+    }
+
+    .section-title { text-align: center; margin: 30px 0 6px; font-size: 20px; font-weight: 800; }
+    .section-sub { text-align: center; color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
+
+    .creator-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; overflow: hidden;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+    }
+    .creator-banner {
+      height: 76px;
+      background: linear-gradient(135deg, #ff7a18 0%, #ff9f43 55%, #ffb347 100%);
+    }
+    .creator-body { padding: 0 18px 18px; }
+    .creator-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-top: -36px; margin-bottom: 14px; gap: 10px;
+    }
+    .creator-id { display: flex; align-items: flex-end; gap: 11px; }
+    .avatar {
+      width: 68px; height: 68px; border-radius: 50%; object-fit: cover;
+      border: 3px solid var(--card); background: #1c1d24;
+    }
+    .cname { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+    .verified { color: #38bdf8; font-size: 15px; }
+    .since { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .gh-pill {
+      padding: 8px 14px; border-radius: 999px; text-decoration: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #0b0c0e; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      padding: 12px 0; border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft);
+      text-align: center; margin-bottom: 14px;
+    }
+    .stat-num { font-size: 17px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .social-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .sbtn {
+      padding: 11px 10px; border-radius: 12px; border: 1px solid var(--border-soft);
+      background: var(--card-inner); color: var(--text); text-decoration: none;
+      font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .sbtn:hover { border-color: var(--accent); }
+
+    footer {
+      margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border-soft);
+      font-size: 12.5px; color: var(--muted); line-height: 1.6;
+    }
+    footer strong { color: var(--text); }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 700; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <button class="theme-btn" id="themeBtn" title="Toggle Theme">☀️</button>
+    </div>
+
+    <div class="hero">
+      <h1>Telegram String Session<br/><span>Generator</span></h1>
+      <p>Create a Pyrogram or Telethon String Session for a User Account or a Bot — Fast, Private, Never Stored.</p>
+    </div>
+
+    <div class="toggle-row">
+      <button class="pill active" id="libPyro" onclick="setLib('pyrogram')">⚡ Pyrogram</button>
+      <button class="pill" id="libTele" onclick="setLib('telethon')">✈️ Telethon</button>
+    </div>
+
+    <div class="toggle-row">
+      <button class="pill active" id="modeUser" onclick="setMode('user')">👤 User Account</button>
+      <button class="pill" id="modeBot" onclick="setMode('bot')">🤖 Bot</button>
+    </div>
+
+    <div class="card">
+      <div class="grid-2">
+        <div>
+          <label><span>⚡</span> API ID</label>
+          <input id="apiId" type="number" placeholder="12345678" />
+        </div>
+        <div>
+          <label><span>#</span> API Hash</label>
+          <input id="apiHash" type="text" placeholder="32-char API Hash" />
+        </div>
+      </div>
+      <div class="hint">
+        Get your own API ID &amp; Hash from <a href="https://my.telegram.org/apps" target="_blank">my.telegram.org/apps</a>.
+      </div>
+
+      <div id="userFields">
+        <label><span>📞</span> Phone Number (with Country Code)</label>
+        <input id="phone" type="tel" placeholder="+91 9876543210" />
+
+        <div id="otpBox" class="hidden" style="margin-top: 12px;">
+          <label><span>🔐</span> Telegram OTP Code</label>
+          <input id="otpCode" type="text" placeholder="12345" />
+        </div>
+
+        <div id="twoFaBox" class="hidden" style="margin-top: 12px;">
+          <label><span>🛡️</span> 2FA Cloud Password</label>
+          <input id="twoFaPass" type="password" placeholder="Your 2FA Password" />
+        </div>
+
+        <button class="cta" id="userBtn" onclick="handleUserFlow()">✈️ Send Code</button>
+      </div>
+
+      <div id="botFields" class="hidden">
+        <label><span>🤖</span> Bot Token</label>
+        <input id="botToken" type="text" placeholder="123456:ABC-DEF..." />
+        <button class="cta" id="botBtn" onclick="handleBotFlow()">⚡ Generate Session</button>
+      </div>
+
+      <div class="status" id="statusBox"></div>
+
+      <div class="result-box" id="resultBox">
+        <label style="color: #86efac;">✅ Generated String Session (Also sent to Saved Messages):</label>
+        <textarea id="sessionOut" readonly></textarea>
+        <button class="cta secondary" style="margin-top: 8px;" onclick="copySession()">📋 Copy String Session</button>
+      </div>
+    </div>
+
+    <div class="section-title">The Creator</div>
+    <div class="section-sub">Built &amp; Maintained Under EGO NETWORKS</div>
+
+    <div class="creator-card">
+      <div class="creator-banner"></div>
+      <div class="creator-body">
+        <div class="creator-head">
+          <div class="creator-id">
+            <img class="avatar" id="devAvatar" src="https://PurviBox.vercel.app/1797962833496.jpg" alt="Developer" />
+            <div>
+              <div class="cname"><span id="ownerName">ᅠ𝐄ɢᴏɪsᴛɪᴄ &lt;𝟑&gt; !!</span> <span class="verified">✔</span></div>
+              <div class="since">📅 Since : 2025</div>
+            </div>
+          </div>
+          <a class="gh-pill" id="ghLink" href="https://github.com/MrXjatav" target="_blank">GitHub ↗</a>
+        </div>
+
+        <div class="stats-grid">
+          <div><div class="stat-num" id="stFollowers">—</div><div class="stat-lbl">Followers</div></div>
+          <div><div class="stat-num" id="stStars">—</div><div class="stat-lbl">Stars</div></div>
+          <div><div class="stat-num" id="stRepos">—</div><div class="stat-lbl">Repos</div></div>
+          <div><div class="stat-num" id="stForks">—</div><div class="stat-lbl">Forks</div></div>
+        </div>
+
+        <div class="social-grid">
+          <a class="sbtn" href="https://instagram.com/egoisticxback" target="_blank">📸 Instagram ↗</a>
+          <a class="sbtn" href="https://egoxcore.vercel.app" target="_blank">🌐 Portfolio ↗</a>
+          <a class="sbtn" href="https://t.me/EGOxNETWORKs" target="_blank">📢 EGO Networks ↗</a>
+          <a class="sbtn" href="https://t.me/EGOxCORE" target="_blank">✈️ Telegram ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <div><strong>A Session Gen By <a href="https://t.me/EGOxNETWORKs" target="_blank">EGO NETWORKS</a></strong></div>
+      <div>Generate Pyrogram &amp; Telethon String Sessions for Telegram Accounts &amp; Bots — Fast, Private, Never Stored.</div>
+      <div style="margin-top: 8px; opacity: 0.7;">© 2026 EGO NETWORKS</div>
+    </footer>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let selectedLib = "pyrogram";
+    let selectedMode = "user";
+    let flowToken = "";
+    let step = "send"; // send | otp | 2fa
+
+    document.getElementById("themeBtn").onclick = () => {
+      const root = document.documentElement;
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      document.getElementById("themeBtn").textContent = next === "dark" ? "☀️" : "🌙";
+    };
+
+    function setLib(lib) {
+      selectedLib = lib;
+      document.getElementById("libPyro").classList.toggle("active", lib === "pyrogram");
+      document.getElementById("libTele").classList.toggle("active", lib === "telethon");
+    }
+
+    function setMode(mode) {
+      selectedMode = mode;
+      document.getElementById("modeUser").classList.toggle("active", mode === "user");
+      document.getElementById("modeBot").classList.toggle("active", mode === "bot");
+      document.getElementById("userFields").classList.toggle("hidden", mode !== "user");
+      document.getElementById("botFields").classList.toggle("hidden", mode !== "bot");
+      clearStatus();
+    }
+
+    function showStatus(msg, isErr = false) {
+      const box = document.getElementById("statusBox");
+      box.textContent = msg;
+      box.className = "status " + (isErr ? "error" : "ok");
+    }
+
+    function clearStatus() {
+      const box = document.getElementById("statusBox");
+      box.className = "status";
+      box.textContent = "";
+    }
+
+    async function handleUserFlow() {
+      const btn = document.getElementById("userBtn");
+      clearStatus();
+      const apiId = document.getElementById("apiId").value.trim();
+      const apiHash = document.getElementById("apiHash").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+
+      if (!apiId || !apiHash || !phone) {
+        return showStatus("Please fill API ID, API Hash, and Phone Number.", true);
+      }
+
+      btn.disabled = true;
+      try {
+        if (step === "send") {
+          btn.textContent = "Sending OTP...";
+          const res = await fetch("/api/send_code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ library: selectedLib, api_id: Number(apiId), api_hash: apiHash, phone }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Failed to send code");
+          flowToken = data.token;
+          step = "otp";
+          document.getElementById("otpBox").classList.remove("hidden");
+          btn.textContent = "✅ Verify OTP & Generate";
+          showStatus("OTP sent to your Telegram app! Enter it below.");
+        } else {
+          btn.textContent = "Verifying...";
+          const code = document.getElementById("otpCode").value.trim();
+          const password = document.getElementById("twoFaPass").value;
+          const res = await fetch("/api/verify_code", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: flowToken, code, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || "Verification failed");
+          if (data.need_2fa) {
+            step = "2fa";
+            document.getElementById("twoFaBox").classList.remove("hidden");
+            btn.textContent = "🔐 Submit 2FA & Generate";
+            showStatus("2FA is enabled on your account. Enter your cloud password.");
+          } else {
+            document.getElementById("sessionOut").value = data.session_string;
+            document.getElementById("resultBox").style.display = "block";
+            showStatus(`Success! ${data.library} session generated.`);
+            step = "send";
+            flowToken = "";
+            btn.textContent = "✈️ Send Code";
+          }
+        }
+      } catch (e) {
+        showStatus(e.message, true);
+        btn.textContent = step === "send" ? "✈️ Send Code" : "✅ Retry Verification";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleBotFlow() {
+      const btn = document.getElementById("botBtn");
+      clearStatus();
+      const apiId = document.getElementById("apiId").value.trim();
+      const apiHash = document.getElementById("apiHash").value.trim();
+      const botToken = document.getElementById("botToken").value.trim();
+      if (!apiId || !apiHash || !botToken) {
+        return showStatus("Please fill API ID, API Hash, and Bot Token.", true);
+      }
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+      try {
+        const res = await fetch("/api/bot_session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ library: selectedLib, api_id: Number(apiId), api_hash: apiHash, bot_token: botToken }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Generation failed");
+        document.getElementById("sessionOut").value = data.session_string;
+        document.getElementById("resultBox").style.display = "block";
+        showStatus(`Success! ${data.library} session generated.`);
+      } catch (e) {
+        showStatus(e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ Generate Session";
+      }
+    }
+
+    function copySession() {
+      const el = document.getElementById("sessionOut");
+      el.select();
+      navigator.clipboard.writeText(el.value);
+      showStatus("Copied to clipboard!");
+    }
+
+    async function loadCreatorStats() {
+      try {
+        const cfg = await (await fetch("/api/config")).json();
+        if (cfg.owner_name) document.getElementById("ownerName").textContent = cfg.owner_name;
+        if (cfg.developer_photo) document.getElementById("devAvatar").src = cfg.developer_photo;
+        const user = cfg.github_username || "MrXjatav";
+        document.getElementById("ghLink").href = `https://github.com/${user}`;
+        const uRes = await fetch(`https://api.github.com/users/${user}`);
+        if (!uRes.ok) return;
+        const u = await uRes.json();
+        document.getElementById("stFollowers").textContent = u.followers ?? 0;
+        document.getElementById("stRepos").textContent = u.public_repos ?? 0;
+        const rRes = await fetch(`https://api.github.com/users/${user}/repos?per_page=100`);
+        if (rRes.ok) {
+          const repos = await rRes.json();
+          const stars = repos.reduce((a, r) => a + (r.stargazers_count || 0), 0);
+          const forks = repos.reduce((a, r) => a + (r.forks_count || 0), 0);
+          document.getElementById("stStars").textContent = stars;
+          document.getElementById("stForks").textContent = forks;
+        }
+      } catch (_) {}
+    }
+    loadCreatorStats();
+  </script>
+</body>
+</html>
