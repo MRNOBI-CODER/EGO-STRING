@@ -80,7 +80,7 @@ class _WebFlowStore:
                 pass
 
 
-def create_health_app(flow_manager, store) -> FastAPI:
+def create_health_app(flow_manager, store, bot=None) -> FastAPI:
     app = FastAPI(title="EGO-STRING Web & Health", version=__version__)
     web_flows = _WebFlowStore(ttl=300)
 
@@ -89,7 +89,6 @@ def create_health_app(flow_manager, store) -> FastAPI:
         if STATIC_INDEX.exists():
             return HTMLResponse(STATIC_INDEX.read_text(encoding="utf-8"))
         return HTMLResponse("<h1>EGO-STRING Web Generator</h1>")
-
 
     @app.get("/static/{filename}")
     async def static_asset(filename: str):
