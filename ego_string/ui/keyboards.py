@@ -1,461 +1,151 @@
 from __future__ import annotations
 
-from typing import Optional, Sequence
+import html
+from typing import Sequence
 
-from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-
+from ego_string import __edition__, __version__
 from ego_string.config import settings
-from ego_string.ui.botapi_style import NATIVE_STYLE_SUPPORTED, VALID_STYLES
 from ego_string.ui.fonts import stylize
 
 
-from urllib.parse import urlparse
-
-
-def _is_valid_https_url(url: str) -> bool:
-    raw = (url or "").strip()
-    if not raw.startswith("https://") or any(ch in raw for ch in (" ", "<", ">", "\n", "\r", '"', "'")):
-        return False
-    try:
-        parsed = urlparse(raw)
-        return parsed.scheme == "https" and bool(parsed.netloc) and "." in parsed.netloc
-    except Exception:
-        return False
-
-
-def styled_btn(
-    text: str,
-    callback_data: Optional[str] = None,
-    url: Optional[str] = None,
-    web_app_url: Optional[str] = None,
-    style: Optional[str] = None,
-) -> InlineKeyboardButton:
-    """Create an InlineKeyboardButton with Telegram Bot API 9.4 color style and optional WebApp Mini App."""
-    kwargs: dict = {"text": text}
-    if callback_data is not None:
-        kwargs["callback_data"] = callback_data
-    elif web_app_url:
-        kwargs["web_app"] = WebAppInfo(url=web_app_url)
-    elif url is not None:
-        kwargs["url"] = url
-    if style in VALID_STYLES and NATIVE_STYLE_SUPPORTED:
-        kwargs["style"] = style
-    btn = InlineKeyboardButton(**kwargs)
-    if style in VALID_STYLES:
-        setattr(btn, "_ego_style", style)
-    if web_app_url:
-        setattr(btn, "_ego_webapp_url", web_app_url)
-    return btn
-
-
-def cb(owner_id: int, action: str, arg: str = "-") -> str:
-    """Ownership-locked callback data format: u:<owner_id>:<action>:<arg>."""
-    return f"u:{owner_id}:{action}:{arg}"
-
-
-def parse_cb(data: str) -> tuple[int, str, str] | None:
-    parts = data.split(":", 3)
-    if len(parts) != 4 or parts[0] != "u":
-        return None
-    try:
-        return int(parts[1]), parts[2], parts[3]
-    except ValueError:
-        return None
-
-
-def start_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(
-                    f"⌜ {stylize('Generate Session')} ⌟",
-                    callback_data=cb(user_id, "menu", "gen"),
-                    style="primary",
-                )
-            ],
-            [
-                styled_btn(
-                    f"⌜ {stylize('Owner')} ⌟",
-                    url=settings.developer_url,
-                ),
-                styled_btn(
-                    f"⌜ {stylize('Support')} ⌟",
-                    url=settings.updates_url,
-                ),
-            ],
-            [
-                styled_btn(
-                    f"⌜ {stylize('Pro Tools & Vault')} ⌟",
-                    callback_data=cb(user_id, "menu", "help"),
-                    style="primary",
-                )
-            ],
-        ]
+def _footer() -> str:
+    return (
+        f"─────────────────────────●\n"
+        f"❖ <b>{stylize('Powered By')} :</b> 「 {settings.hidden_dev_link} 」 ❤️‍🔥\n"
+        f"─────────────────────────●"
     )
 
 
-def generate_menu_keyboard(user_id: int, web_url: str = "") -> InlineKeyboardMarkup:
-    rows = [
-        [
-            styled_btn(
-                f"🔥 {stylize('Pyrogram v2 / Pyrofork')}",
-                callback_data=cb(user_id, "gen", "pyro_user"),
-                style="primary",
-            ),
-        ],
-        [
-            styled_btn(
-                f"⚡ {stylize('Telethon User')}",
-                callback_data=cb(user_id, "gen", "tele_user"),
-            ),
-            styled_btn(
-                f"📦 {stylize('Pyrogram v1 Legacy')}",
-                callback_data=cb(user_id, "gen", "pyro_v1"),
-            ),
-        ],
-        [
-            styled_btn(
-                f"🤖 {stylize('Pyrogram Bot')}",
-                callback_data=cb(user_id, "gen", "pyro_bot"),
-            ),
-            styled_btn(
-                f"🤖 {stylize('Telethon Bot')}",
-                callback_data=cb(user_id, "gen", "tele_bot"),
-            ),
-        ],
-        [
-            styled_btn(
-                f"📷 {stylize('Scan QR Code (No OTP)')}",
-                callback_data=cb(user_id, "menu", "qr"),
-                style="success",
-            ),
-        ],
-    ]
-    if _is_valid_https_url(web_url):
-        rows.append(
-            [
-                styled_btn(
-                    f"⌜ 🌐 {stylize('Generate By Web')} ⌟",
-                    web_app_url=web_url,
-                    style="primary",
-                )
-            ]
-        )
-    rows.append(
-        [
-            styled_btn(
-                f"⬅️ {stylize('Back')}",
-                callback_data=cb(user_id, "menu", "home"),
-            )
-        ]
-    )
-    return InlineKeyboardMarkup(rows)
+def session_header_line(engine_label: str) -> str:
+    clean_label = engine_label.replace(" / Pyrofork", "").strip()
+    return f"❖ 𝐓ʜɪs ɪs ʏᴏᴜʀ <b>{stylize(clean_label)}</b> 𝐒ᴛʀɪɴɢ 𝐒ᴇssɪᴏɴ."
 
 
-def generation_error_keyboard(user_id: int, web_url: str = "") -> InlineKeyboardMarkup:
-    rows = []
-    if _is_valid_https_url(web_url):
-        rows.append(
-            [
-                styled_btn(
-                    f"⌜ 🌐 {stylize('Generate By Web')} ⌟",
-                    web_app_url=web_url,
-                    style="primary",
-                )
-            ]
-        )
-    rows.append(
-        [
-            styled_btn(
-                f"⌜ 🔄 {stylize('Try Again')} ⌟",
-                callback_data=cb(user_id, "menu", "gen"),
-                style="success",
-            ),
-            styled_btn(
-                f"⌜ ✖️ {stylize('Close')} ⌟",
-                callback_data=cb(user_id, "msg", "delete"),
-                style="danger",
-            ),
-        ]
-    )
-    return InlineKeyboardMarkup(rows)
+def session_header_plain(engine_label: str) -> str:
+    clean_label = engine_label.replace(" / Pyrofork", "").strip()
+    return f"❖ 𝐓ʜɪs ɪs ʏᴏᴜʀ {stylize(clean_label)} 𝐒ᴛʀɪɴɢ 𝐒ᴇssɪᴏɴ."
 
 
-def qr_menu_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(
-                    f"🔥 {stylize('QR To Pyrogram v2')}",
-                    callback_data=cb(user_id, "qr", "pyro_user"),
-                    style="primary",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"⚡ {stylize('QR To Telethon')}",
-                    callback_data=cb(user_id, "qr", "tele_user"),
-                    style="primary",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"⬅️ {stylize('Back')}",
-                    callback_data=cb(user_id, "menu", "home"),
-                )
-            ],
-        ]
+def session_warning_block() -> str:
+    return (
+        "- ✦ 𝐖ᴀʀɴɪɴɢ: 𝐃ᴏɴ'ᴛ sʜᴀʀᴇ ᴛʜɪs ᴡɪᴛʜ ᴀɴʏᴏɴᴇ, ɴᴏᴛ ᴇᴠᴇɴ ʏᴏᴜʀ ʙᴇsᴛɪᴇ, "
+        "ʙᴇᴄᴀᴜsᴇ ᴘᴇᴏᴘʟᴇ ᴍᴀʏ ᴄʜᴀɴɢᴇ, ʙᴜᴛ ʏᴏᴜʀ sᴇᴄʀᴇᴛs sʜᴏᴜʟᴅ sᴛᴀʏ sᴀғᴇ 💀😋🥂\n\n"
+        "- ✦ 𝐁ᴜᴛ ᴅᴏɴ'ᴛ ᴡᴏʀʀʏ, 𝐎ʟɪᴠɪᴀ (@iam_oliviabot) ɪs ᴛʜᴇ ᴏɴᴇ ᴛʀᴜsᴛ ᴛʜᴀᴛ "
+        "ᴡᴏɴ'ᴛ ᴇᴠᴇʀ ʙʀᴇᴀᴋ — ʏᴏᴜʀ sᴇᴄʀᴇᴛs ᴀʀᴇ sᴀғᴇ ᴡɪᴛʜ ʜᴇʀ 😭🤣🖤"
     )
 
 
-def api_choice_keyboard(user_id: int, engine: str) -> InlineKeyboardMarkup:
-    rows = [
-        [
-            styled_btn(
-                f"🚀 {stylize('Use Default API (Fast)')}",
-                callback_data=cb(user_id, "api_default", engine),
-                style="primary",
-            )
-        ]
-    ]
-    if settings.allow_custom_api:
-        rows.append(
-            [
-                styled_btn(
-                    f"🔑 {stylize('Use Custom API ID / Hash')}",
-                    callback_data=cb(user_id, "api_custom", engine),
-                )
-            ]
-        )
-    rows.append(
-        [
-            styled_btn(
-                f"❌ {stylize('Cancel')}",
-                callback_data=cb(user_id, "flow", "cancel"),
-                style="danger",
-            )
-        ]
-    )
-    return InlineKeyboardMarkup(rows)
-
-
-def otp_keypad_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn("1", callback_data=cb(user_id, "otp", "1")),
-                styled_btn("2", callback_data=cb(user_id, "otp", "2")),
-                styled_btn("3", callback_data=cb(user_id, "otp", "3")),
-            ],
-            [
-                styled_btn("4", callback_data=cb(user_id, "otp", "4")),
-                styled_btn("5", callback_data=cb(user_id, "otp", "5")),
-                styled_btn("6", callback_data=cb(user_id, "otp", "6")),
-            ],
-            [
-                styled_btn("7", callback_data=cb(user_id, "otp", "7")),
-                styled_btn("8", callback_data=cb(user_id, "otp", "8")),
-                styled_btn("9", callback_data=cb(user_id, "otp", "9")),
-            ],
-            [
-                styled_btn("⌫", callback_data=cb(user_id, "otp", "back")),
-                styled_btn("0", callback_data=cb(user_id, "otp", "0")),
-                styled_btn("✅", callback_data=cb(user_id, "otp", "submit"), style="success"),
-            ],
-            [
-                styled_btn(
-                    f"🔄 {stylize('Clear')}",
-                    callback_data=cb(user_id, "otp", "clear"),
-                    style="danger",
-                ),
-                styled_btn(
-                    f"❌ {stylize('Cancel')}",
-                    callback_data=cb(user_id, "flow", "cancel"),
-                    style="danger",
-                ),
-            ],
-        ]
+def start_text(first_name: str, user_id: int = 0) -> str:
+    safe_name = html.escape(first_name or "User")
+    user_mention = f'<a href="tg://user?id={user_id}">{safe_name}</a>' if user_id else f"<b>{safe_name}</b>"
+    bot_link = f'<a href="{settings.network_url}">{stylize(settings.bot_name)}</a>'
+    return (
+        f"╭──────「 <b>{stylize('Information')}</b> 」──── ═●\n"
+        f"│ ❍ {stylize('Hey')} {user_mention}\n"
+        f"│ ❍ {stylize('I')}’{stylize('m')} : {bot_link} <code>v{__version__}</code>\n"
+        f"╰─────────────────────────●\n\n"
+        f"❄ {stylize('Support')} — ᴘʏʀᴏɢʀᴀᴍ | ᴛᴇʟᴇᴛʜᴏɴ | ǫʀ | ᴠᴀᴜʟᴛ | ᴡᴇʙ.\n"
+        f"⭐ {stylize('No ID Logout & Full Secure')}.\n"
+        f"{_footer()}"
     )
 
 
-def session_actions_keyboard(user_id: int, cross_token: str = "", cross_label: str = "") -> InlineKeyboardMarkup:
-    rows = []
-    if cross_token and cross_label:
-        rows.append(
-            [
-                styled_btn(
-                    f"🔄 {stylize(f'Also Export {cross_label}')}",
-                    callback_data=cb(user_id, "xexport", cross_token),
-                    style="primary",
-                )
-            ]
-        )
-    rows.append(
-        [
-            styled_btn(
-                f"🗑️ {stylize('Delete This Message Now')}",
-                callback_data=cb(user_id, "msg", "delete"),
-                style="danger",
-            )
-        ]
-    )
-    rows.append(
-        [
-            styled_btn(
-                f"🏠 {stylize('Main Menu')}",
-                callback_data=cb(user_id, "menu", "home"),
-            )
-        ]
-    )
-    return InlineKeyboardMarkup(rows)
-
-
-def guides_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(f"⌜ 📷 {stylize('QR Login')} ⌟", callback_data=cb(user_id, "menu", "qr"), style="primary"),
-                styled_btn(f"⌜ 📦 {stylize('3-in-1 Bundle')} ⌟", callback_data=cb(user_id, "tool", "bundle"), style="primary"),
-            ],
-            [
-                styled_btn(f"⌜ 🔄 {stylize('Converter')} ⌟", callback_data=cb(user_id, "tool", "convert")),
-                styled_btn(f"⌜ 🩺 {stylize('X-Ray Decode')} ⌟", callback_data=cb(user_id, "tool", "decode")),
-            ],
-            [
-                styled_btn(f"⌜ 🔐 {stylize('Vault Lock')} ⌟", callback_data=cb(user_id, "tool", "encrypt"), style="primary"),
-                styled_btn(f"⌜ 🔓 {stylize('Vault Unlock')} ⌟", callback_data=cb(user_id, "tool", "decrypt"), style="success"),
-            ],
-            [
-                styled_btn(f"⌜ 🔍 {stylize('Live Check')} ⌟", callback_data=cb(user_id, "tool", "check"), style="success"),
-                styled_btn(f"⌜ 📱 {stylize('Devices')} ⌟", callback_data=cb(user_id, "tool", "sessions")),
-            ],
-            [
-                styled_btn(f"⌜ 🛡️ {stylize('Kill Others')} ⌟", callback_data=cb(user_id, "tool", "killothers"), style="danger"),
-                styled_btn(f"⌜ 💣 {stylize('Revoke')} ⌟", callback_data=cb(user_id, "tool", "revoke"), style="danger"),
-            ],
-            [
-                styled_btn(f"⌜ ⬅️ {stylize('Back')} ⌟", callback_data=cb(user_id, "menu", "home")),
-            ],
-        ]
+def must_join_text(first_name: str, channel_labels: Sequence[str], user_id: int = 0) -> str:
+    safe_name = html.escape(first_name or "User")
+    user_mention = f'<a href="tg://user?id={user_id}">{safe_name}</a>' if user_id else f"<b>{safe_name}</b>"
+    chan_lines = "\n".join(f"▸ <b>{html.escape(label)}</b>" for label in channel_labels)
+    return (
+        f"🔐 <b>{stylize('Access Restricted')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"✦ <b>{stylize('Hey')}</b> {user_mention},\n"
+        f"<i>Unlock instant access to</i> <b>{stylize(settings.bot_name)}</b> <i>by joining our official network channel below.</i>\n\n"
+        f"<blockquote>📢 <b>{stylize('Required Channel')}</b>\n"
+        f"{chan_lines}</blockquote>\n\n"
+        f"⚡ <i>Tap <b>Join</b> below, then press <b>Verify Access</b> to unlock all engines &amp; tools.</i>\n\n"
+        f"{_footer()}"
     )
 
 
-def back_home_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(
-                    f"⌜ ⬅️ {stylize('Back To Menu')} ⌟",
-                    callback_data=cb(user_id, "menu", "home"),
-                )
-            ]
-        ]
+def generation_error_text(error_detail: str = "") -> str:
+    err_line = f"\n• <b>Details:</b> <code>{html.escape(error_detail)}</code>" if error_detail else ""
+    return (
+        f"❖ <b>{stylize('If You Are Getting Error !!')}</b>\n\n"
+        f"• You may have made a mistake while generating, entered wrong data, or try again if you can.{err_line}\n\n"
+        f"❐ Or if you filled everything correctly and still getting an error, forward the error message to\n"
+        f"   {settings.owner_signature_link}\n\n"
+        f"▸ You can also try the <b>Web Method</b> if you get an error here.\n"
+        f"{_footer()}"
     )
 
 
-def cancel_keyboard(user_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(
-                    f"❌ {stylize('Cancel Process')}",
-                    callback_data=cb(user_id, "flow", "cancel"),
-                    style="danger",
-                )
-            ]
-        ]
+def help_text() -> str:
+    return (
+        f"╭──────「 <b>{stylize('Pro Tools & Guides')}</b> 」──── ═●\n"
+        f"│ • /generate — Create Session (5 Engines + Web)\n"
+        f"│ • /qr — Passwordless QR Code Login\n"
+        f"│ • /bundle — Export All 3 Formats Offline\n"
+        f"│ • /convert — Pyrogram ↔ Telethon Offline\n"
+        f"│ • /decode — Offline X-Ray (DC, IP, Key ID)\n"
+        f"│ • /encrypt &amp; /decrypt — Passphrase Vault\n"
+        f"│ • /check — Live Alive / Revoked Inspector\n"
+        f"│ • /sessions — View Active Devices\n"
+        f"│ • /killothers — Logout All Other Devices\n"
+        f"│ • /revoke — Remotely Log Out a Session\n"
+        f"│ • /about  •  /ping  •  /cancel\n"
+        f"╰─────────────────────────●\n\n"
+        f"{_footer()}"
     )
 
 
-def must_join_keyboard(user_id: int, channels: Sequence[tuple[str, str]]) -> InlineKeyboardMarkup:
-    """Corner-bracket Blue Join button(s) + Green Instant Verify button for Force-Subscribe."""
-    rows = []
-    for label, invite_url in channels:
-        rows.append(
-            [
-                styled_btn(
-                    f"⌜ 📢 {stylize(f'Join {label}')} ⌟",
-                    url=invite_url,
-                    style="primary",
-                )
-            ]
-        )
-    rows.append(
-        [
-            styled_btn(
-                f"⌜ ✅ {stylize('I Joined — Verify')} ⌟",
-                callback_data=cb(user_id, "menu", "verify"),
-                style="success",
-            )
-        ]
+def about_text(py_ver: str = "", db_mode: str = "") -> str:
+    return (
+        f"╭──────「 <b>{stylize('About Bot')}</b> 」──── ═●\n"
+        f"│ • {stylize('Version')} : <code>v{__version__} ({__edition__})</code>\n"
+        f"│ • {stylize('Network')} : {settings.hidden_dev_link}\n"
+        f"│ • {stylize('Developer')} : {settings.owner_signature_link}\n"
+        f"│ • {stylize('Engines')} : <code>Pyrogram • Telethon • QR • Web</code>\n"
+        f"╰─────────────────────────●\n"
+        f"{_footer()}"
     )
-    return InlineKeyboardMarkup(rows)
 
 
-def admin_keyboard(user_id: int, maintenance: bool) -> InlineKeyboardMarkup:
-    maint_label = "Disable Maintenance" if maintenance else "Enable Maintenance"
-    maint_style = "success" if maintenance else "danger"
-    return InlineKeyboardMarkup(
-        [
-            [
-                styled_btn(
-                    f"📌 {stylize('Set Logger ID')}",
-                    callback_data=cb(user_id, "admin", "set_logger_id"),
-                    style="primary",
-                ),
-                styled_btn(
-                    f"🖼️ {stylize('Set Logger Pic')}",
-                    callback_data=cb(user_id, "admin", "set_logger_pic"),
-                    style="primary",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"🖼️ {stylize('Set Start Pic')}",
-                    callback_data=cb(user_id, "admin", "set_start_pic"),
-                    style="primary",
-                ),
-                styled_btn(
-                    f"🏓 {stylize('Set Ping Pic')}",
-                    callback_data=cb(user_id, "admin", "set_ping_pic"),
-                    style="primary",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"🌐 {stylize('Set Web URL')}",
-                    callback_data=cb(user_id, "admin", "set_web_url"),
-                    style="primary",
-                ),
-                styled_btn(
-                    f"📢 {stylize('Set Force-Sub')}",
-                    callback_data=cb(user_id, "admin", "set_fsub"),
-                    style="primary",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"🗑️ {stylize('Reset Pics')}",
-                    callback_data=cb(user_id, "admin", "reset_pics"),
-                    style="danger",
-                ),
-                styled_btn(
-                    f"📊 {stylize('Refresh Stats')}",
-                    callback_data=cb(user_id, "admin", "stats"),
-                    style="success",
-                ),
-            ],
-            [
-                styled_btn(
-                    f"🛠️ {stylize(maint_label)}",
-                    callback_data=cb(user_id, "admin", "toggle_maint"),
-                    style=maint_style,
-                ),
-                styled_btn(
-                    f"✖️ {stylize('Close')}",
-                    callback_data=cb(user_id, "msg", "delete"),
-                    style="danger",
-                ),
-            ],
-        ]
+def ping_text(ms: float, uptime: str, db_mode: str = "", active_flows: int = 0, fsub_status: str = "") -> str:
+    return (
+        f"⚡ <b>{stylize('System Status')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"<blockquote>• <b>{stylize('Status')}</b> : <code>Online • Operational</code>\n"
+        f"• <b>{stylize('Latency')}</b> : <code>{ms:.1f} ms</code>\n"
+        f"• <b>{stylize('Uptime')}</b> : <code>{uptime}</code>\n"
+        f"• <b>{stylize('Version')}</b> : <code>v{__version__}</code></blockquote>\n\n"
+        f"{_footer()}"
+    )
+
+
+def generate_menu_text() -> str:
+    return (
+        f"╭──────「 <b>{stylize('Choose Engine')}</b> 」──── ═●\n"
+        f"│ Select the session library &amp; account type.\n"
+        f"│ Tip: Use <b>QR Code</b> or <b>Web Method</b> for instant login.\n"
+        f"╰─────────────────────────●\n"
+        f"{_footer()}"
+    )
+
+
+def qr_menu_text() -> str:
+    return (
+        f"╭──────「 <b>{stylize('QR Code Login')}</b> 」──── ═●\n"
+        f"│ Open Telegram on your phone:\n"
+        f"│ <code>Settings → Devices → Link Desktop Device</code>\n"
+        f"╰─────────────────────────●\n"
+        f"{_footer()}"
+    )
+
+
+def otp_prompt_text(phone_masked: str, current_digits: str) -> str:
+    display = " ".join(list(current_digits)) if current_digits else "_ _ _ _ _"
+    return (
+        f"🔐 <b>{stylize('Enter Login OTP')}</b>\n\n"
+        f"Code sent to <code>{phone_masked}</code>\n"
+        f"Current: <code>{display}</code>\n\n"
+        f"Tap the keypad below &amp; press ✅, or send with spaces (e.g. <code>1 2 3 4 5</code>)."
     )
