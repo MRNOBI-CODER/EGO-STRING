@@ -47,6 +47,9 @@ from ego_string.ui.texts import (
     generate_menu_text,
     generation_error_text,
     otp_prompt_text,
+    session_header_line,
+    session_header_plain,
+    session_warning_block,
 )
 
 logger = logging.getLogger(__name__)
@@ -418,7 +421,7 @@ def register_generate_handlers(app: PyroClient, store, flows, limiter) -> None:
             return
 
         if flow.step == "await_phone":
-            await _send_login_code(client, message.chat.id, flow, raw_text, flows)
+            await _send_login_code(client, message.chat.id, flow, raw_text, flows, store=store)
             return
 
         if flow.step == "await_otp":
@@ -476,7 +479,7 @@ async def _generate_bot_session(bot: PyroClient, chat_id: int, flow, token: str,
         await flows.clear(flow.user_id)
 
 
-async def _send_login_code(bot: PyroClient, chat_id: int, flow, phone: str, flows) -> None:
+async def _send_login_code(bot: PyroClient, chat_id: int, flow, phone: str, flows, store=None) -> None:
     flow.phone = phone.replace(" ", "")
     status = await bot.send_message(chat_id, "⏳ Sending Telegram OTP...")
     try:
