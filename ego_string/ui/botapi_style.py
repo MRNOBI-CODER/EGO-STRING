@@ -141,6 +141,21 @@ class StyledMessageProxy:
         return self
 
 
+
+def _strip_webapp_buttons(reply_markup: Any) -> Any:
+    """Remove web_app buttons if Telegram rejects an invalid WEB_APP_URL so core menus never fail."""
+    rows = getattr(reply_markup, "inline_keyboard", None)
+    if not rows:
+        return reply_markup
+    from pyrogram.types import InlineKeyboardMarkup
+    new_rows = []
+    for row in rows:
+        kept = [b for b in row if not getattr(b, "_ego_webapp_url", None) and not getattr(b, "web_app", None)]
+        if kept:
+            new_rows.append(kept)
+    return InlineKeyboardMarkup(new_rows) if new_rows else None
+
+
 async def send_styled_message(
     client: Any,
     chat_id: int,
@@ -202,13 +217,23 @@ async def send_styled_message(
     # Graceful Pyrogram fallback
     from pyrogram.enums import ParseMode
 
-    return await client.send_message(
-        chat_id,
-        text=text,
-        reply_markup=reply_markup,
-        parse_mode=ParseMode.HTML,
-        disable_web_page_preview=disable_web_page_preview,
-    )
+    try:
+        return await client.send_message(
+            chat_id,
+            text=text,
+            reply_markup=reply_markup,
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=disable_web_page_preview,
+        )
+    except Exception:
+        clean_kb = _strip_webapp_buttons(reply_markup)
+        return await client.send_message(
+            chat_id,
+            text=text,
+            reply_markup=clean_kb,
+            parse_mode=ParseMode.HTML,
+            disable_web_page_preview=disable_web_page_preview,
+        )
 
 
 async def edit_styled_message(
