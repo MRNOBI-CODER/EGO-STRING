@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel
 import uvicorn
 
@@ -18,7 +18,8 @@ from ego_string.core.converter import convert_session_string
 
 logger = logging.getLogger(__name__)
 BOOT_TIME = time.time()
-STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
+STATIC_DIR = Path(__file__).parent / "static"
+STATIC_INDEX = STATIC_DIR / "index.html"
 
 
 class SendCodePayload(BaseModel):
@@ -86,6 +87,15 @@ def create_health_app(flow_manager, store) -> FastAPI:
         if STATIC_INDEX.exists():
             return HTMLResponse(STATIC_INDEX.read_text(encoding="utf-8"))
         return HTMLResponse("<h1>EGO-STRING Web Generator</h1>")
+
+
+    @app.get("/static/{filename}")
+    async def static_asset(filename: str):
+        safe_name = Path(filename).name
+        target = STATIC_DIR / safe_name
+        if not target.exists() or not target.is_file():
+            raise HTTPException(status_code=404, detail="Asset not found")
+        return FileResponse(target)
 
     @app.get("/health")
     async def health():
