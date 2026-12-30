@@ -80,7 +80,7 @@ class _WebFlowStore:
                 pass
 
 
-def create_health_app(flow_manager, store) -> FastAPI:
+def create_health_app(flow_manager, store, bot=None) -> FastAPI:
     app = FastAPI(title="EGO-STRING Web & Health", version=__version__)
     web_flows = _WebFlowStore(ttl=300)
 
