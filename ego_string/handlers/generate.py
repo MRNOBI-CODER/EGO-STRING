@@ -77,8 +77,7 @@ async def _send_gen_error(
         try:
             await edit_styled_message(
                 bot,
-                chat_id,
-                status_msg.id,
+                status_msg,
                 text,
                 reply_markup=kb,
                 disable_web_page_preview=True,
