@@ -225,7 +225,7 @@ def register_start_handlers(app: Client, store, flows) -> None:
             client,
             message.chat.id,
             start_text(user.first_name or "User", user.id),
-            start_keyboard(user.id),
+            start_keyboard(user.id, await get_active_web_url(store)),
             media_url=media,
         )
 
@@ -281,13 +281,18 @@ def register_start_handlers(app: Client, store, flows) -> None:
 
     @app.on_message(filters.command("ping"))
     async def cmd_ping(client: Client, message: Message):
+        user = message.from_user
+        if user and message.chat and str(getattr(message.chat.type, "value", message.chat.type)).lower() == "private":
+            gate = await check_access_gates(client, store, user.id, user.first_name or "User")
+            if gate:
+                gtext, gkb = gate
+                await send_styled_message(client, message.chat.id, gtext, reply_markup=gkb, disable_web_page_preview=True)
+                return
         t0 = time.perf_counter()
         sent = await message.reply_text("⚡ Pinging...")
         ms = (time.perf_counter() - t0) * 1000
         uptime = _format_uptime(time.monotonic() - START_UPTIME)
-        targets = await get_active_must_join_targets(store)
-        fsub_status = ", ".join(f"@{t}" if not t.lstrip("-").isdigit() else t for t in targets) if targets else "OFF"
-        text = ping_text(ms, uptime, store.mode, flows.active_count(), fsub_status)
+        text = ping_text(ms, uptime)
         ping_media = await store.get_config("ping_media", "") or settings.ping_media_url
         if ping_media:
             await sent.delete()
@@ -345,7 +350,7 @@ def register_start_handlers(app: Client, store, flows) -> None:
                 client,
                 query,
                 start_text(fname, owner_id),
-                start_keyboard(owner_id),
+                start_keyboard(owner_id, await get_active_web_url(store)),
             )
             return
 
@@ -356,7 +361,7 @@ def register_start_handlers(app: Client, store, flows) -> None:
                 client,
                 query,
                 start_text(fname, owner_id),
-                start_keyboard(owner_id),
+                start_keyboard(owner_id, await get_active_web_url(store)),
             )
         elif arg == "gen":
             web_url = await get_active_web_url(store)
