@@ -16,6 +16,25 @@ def _footer() -> str:
     )
 
 
+def session_header_line(engine_label: str) -> str:
+    clean_label = engine_label.replace(" / Pyrofork", "").strip()
+    return f"❖ 𝐓ʜɪs ɪs ʏᴏᴜʀ <b>{stylize(clean_label)}</b> 𝐒ᴛʀɪɴɢ 𝐒ᴇssɪᴏɴ."
+
+
+def session_header_plain(engine_label: str) -> str:
+    clean_label = engine_label.replace(" / Pyrofork", "").strip()
+    return f"❖ 𝐓ʜɪs ɪs ʏᴏᴜʀ {stylize(clean_label)} 𝐒ᴛʀɪɴɢ 𝐒ᴇssɪᴏɴ."
+
+
+def session_warning_block() -> str:
+    return (
+        "- ✦ 𝐖ᴀʀɴɪɴɢ: 𝐃ᴏɴ'ᴛ sʜᴀʀᴇ ᴛʜɪs ᴡɪᴛʜ ᴀɴʏᴏɴᴇ, ɴᴏᴛ ᴇᴠᴇɴ ʏᴏᴜʀ ʙᴇsᴛɪᴇ, "
+        "ʙᴇᴄᴀᴜsᴇ ᴘᴇᴏᴘʟᴇ ᴍᴀʏ ᴄʜᴀɴɢᴇ, ʙᴜᴛ ʏᴏᴜʀ sᴇᴄʀᴇᴛs sʜᴏᴜʟᴅ sᴛᴀʏ sᴀғᴇ 💀😋🥂\n\n"
+        "- ✦ 𝐁ᴜᴛ ᴅᴏɴ'ᴛ ᴡᴏʀʀʏ, 𝐎ʟɪᴠɪᴀ (@iam_oliviabot) ɪs ᴛʜᴇ ᴏɴᴇ ᴛʀᴜsᴛ ᴛʜᴀᴛ "
+        "ᴡᴏɴ'ᴛ ᴇᴠᴇʀ ʙʀᴇᴀᴋ — ʏᴏᴜʀ sᴇᴄʀᴇᴛs ᴀʀᴇ sᴀғᴇ ᴡɪᴛʜ ʜᴇʀ 😭🤣🖤"
+    )
+
+
 def start_text(first_name: str, user_id: int = 0) -> str:
     safe_name = html.escape(first_name or "User")
     user_mention = f'<a href="tg://user?id={user_id}">{safe_name}</a>' if user_id else f"<b>{safe_name}</b>"
@@ -34,14 +53,15 @@ def start_text(first_name: str, user_id: int = 0) -> str:
 def must_join_text(first_name: str, channel_labels: Sequence[str], user_id: int = 0) -> str:
     safe_name = html.escape(first_name or "User")
     user_mention = f'<a href="tg://user?id={user_id}">{safe_name}</a>' if user_id else f"<b>{safe_name}</b>"
-    chan_lines = "\n".join(f"│ • <b>{html.escape(label)}</b>" for label in channel_labels)
+    chan_lines = "\n".join(f"▸ <b>{html.escape(label)}</b>" for label in channel_labels)
     return (
-        f"╭──────「 <b>{stylize('Access Locked')}</b> 」──── ═●\n"
-        f"│ ❍ {stylize('Hey')} {user_mention}\n"
-        f"│ ❍ Join our official channel to unlock <b>{stylize(settings.bot_name)}</b>:\n"
-        f"{chan_lines}\n"
-        f"╰─────────────────────────●\n\n"
-        f"🔒 Tap the <b>Join</b> button below, then tap <b>Verify</b> to unlock all session tools instantly.\n"
+        f"🔐 <b>{stylize('Access Restricted')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"✦ <b>{stylize('Hey')}</b> {user_mention},\n"
+        f"<i>Unlock instant access to</i> <b>{stylize(settings.bot_name)}</b> <i>by joining our official network channel below.</i>\n\n"
+        f"<blockquote>📢 <b>{stylize('Required Channel')}</b>\n"
+        f"{chan_lines}</blockquote>\n\n"
+        f"⚡ <i>Tap <b>Join</b> below, then press <b>Verify Access</b> to unlock all engines &amp; tools.</i>\n\n"
         f"{_footer()}"
     )
 
@@ -77,29 +97,26 @@ def help_text() -> str:
     )
 
 
-def about_text(py_ver: str, db_mode: str) -> str:
+def about_text(py_ver: str = "", db_mode: str = "") -> str:
     return (
         f"╭──────「 <b>{stylize('About Bot')}</b> 」──── ═●\n"
         f"│ • {stylize('Version')} : <code>v{__version__} ({__edition__})</code>\n"
         f"│ • {stylize('Network')} : {settings.hidden_dev_link}\n"
         f"│ • {stylize('Developer')} : {settings.owner_signature_link}\n"
-        f"│ • {stylize('Runtime')} : <code>Python {py_ver}</code>\n"
-        f"│ • {stylize('Storage')} : <code>{db_mode}</code>\n"
+        f"│ • {stylize('Engines')} : <code>Pyrogram • Telethon • QR • Web</code>\n"
         f"╰─────────────────────────●\n"
         f"{_footer()}"
     )
 
 
-def ping_text(ms: float, uptime: str, db_mode: str, active_flows: int, fsub_status: str) -> str:
+def ping_text(ms: float, uptime: str, db_mode: str = "", active_flows: int = 0, fsub_status: str = "") -> str:
     return (
-        f"╭──────「 <b>{stylize('System Status')}</b> 」──── ═●\n"
-        f"│ • {stylize('Version')} : <code>v{__version__}</code>\n"
-        f"│ • {stylize('Latency')} : <code>{ms:.1f} ms</code>\n"
-        f"│ • {stylize('Uptime')} : <code>{uptime}</code>\n"
-        f"│ • {stylize('Storage')} : <code>{db_mode}</code>\n"
-        f"│ • {stylize('Active Flows')} : <code>{active_flows}</code>\n"
-        f"│ • {stylize('Force Join')} : <code>{html.escape(fsub_status)}</code>\n"
-        f"╰─────────────────────────●\n"
+        f"⚡ <b>{stylize('System Status')}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n\n"
+        f"<blockquote>• <b>{stylize('Status')}</b> : <code>Online • Operational</code>\n"
+        f"• <b>{stylize('Latency')}</b> : <code>{ms:.1f} ms</code>\n"
+        f"• <b>{stylize('Uptime')}</b> : <code>{uptime}</code>\n"
+        f"• <b>{stylize('Version')}</b> : <code>v{__version__}</code></blockquote>\n\n"
         f"{_footer()}"
     )
 
