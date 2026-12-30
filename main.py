@@ -8,6 +8,7 @@ from pyrogram.types import BotCommand
 
 from ego_string import __brand__, __edition__, __version__
 from ego_string.config import settings
+from ego_string.core.logger_helper import send_log
 from ego_string.core.ratelimit import CooldownLimiter
 from ego_string.core.state import FlowManager
 from ego_string.db.store import DataStore
@@ -76,7 +77,7 @@ async def run() -> None:
     health_task = None
     if settings.enable_health_server:
         from ego_string.web.health import start_health_server
-        health_task = await start_health_server(flows, store, settings.port)
+        health_task = await start_health_server(flows, store, settings.port, bot=app)
 
     cleanup_task = asyncio.create_task(_periodic_cleanup(flows))
 
@@ -91,6 +92,17 @@ async def run() -> None:
         __brand__,
         me.username,
         store.mode,
+    )
+    await send_log(
+        app,
+        store,
+        (
+            f"🚀 <b>{settings.bot_name} Started</b>\n\n"
+            f"• <b>Bot:</b> @{me.username}\n"
+            f"• <b>Version:</b> <code>v{__version__} ({__edition__})</code>\n"
+            f"• <b>Status:</b> <code>Online • Ready</code>\n"
+            f"• <b>Network:</b> {settings.hidden_dev_link}"
+        ),
     )
 
     try:
