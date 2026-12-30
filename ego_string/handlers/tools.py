@@ -99,7 +99,7 @@ def register_tool_handlers(app: PyroClient, store, flows) -> None:
         user = message.from_user
         if not user:
             return
-        gate = await check_access_gates(client, store, user.id)
+        gate = await check_access_gates(client, store, user.id, user.first_name or "User")
         if gate:
             text, kb = gate
             await send_styled_message(client, message.chat.id, text, reply_markup=kb, disable_web_page_preview=True)
