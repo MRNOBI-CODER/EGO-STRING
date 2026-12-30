@@ -121,12 +121,15 @@ async def deliver_session(
     label = ENGINE_LABELS.get(engine, engine)
     saved_ok = False
 
+    header_html = session_header_line(label)
+    header_plain = session_header_plain(label)
+    warning_block = session_warning_block()
+
     if user_client is not None and engine in {"pyro_user", "pyro_v1", "tele_user"}:
         saved_text = (
-            f"✨ <b>{stylize(f'{settings.bot_name} — {settings.brand_name}')}</b>\n\n"
-            f"• <b>Engine:</b> <code>{label}</code>\n\n"
+            f"{header_html}\n\n"
             f"<code>{session_string}</code>\n\n"
-            f"⚠️ Never share this string session with anyone.\n"
+            f"{warning_block}\n\n"
             f"⚡ <b>{stylize('Powered By')}:</b> {settings.hidden_dev_link}"
         )
         try:
@@ -136,7 +139,7 @@ async def deliver_session(
             try:
                 await user_client.send_message(
                     "me",
-                    f"EGO NETWORKS ({label}):\n\n`{session_string}`\n\nNever share this string.",
+                    f"{header_plain}\n\n`{session_string}`\n\n{warning_block}",
                 )
                 saved_ok = True
             except Exception as exc:
@@ -174,12 +177,12 @@ async def deliver_session(
     msg = await bot.send_message(
         chat_id,
         (
-            f"🎉 <b>{stylize('Session Generated Successfully!')}</b>\n\n"
-            f"• <b>Engine:</b> <code>{label}</code>\n"
+            f"{header_html}\n\n"
             f"• {saved_note}\n\n"
-            f"<b>{stylize('Your String Session (Tap to Reveal):')}</b>\n"
+            f"<b>{stylize('Tap to Reveal String:')}</b>\n"
             f"<spoiler><code>{session_string}</code></spoiler>"
             f"{auto_del_note}\n\n"
+            f"{warning_block}\n\n"
             f"⚡ <b>{stylize('Powered By')}:</b> {settings.hidden_dev_link}"
         ),
         reply_markup=session_actions_keyboard(user_id, cross_token=cross_token, cross_label=cross_label),
@@ -195,7 +198,7 @@ def register_generate_handlers(app: PyroClient, store, flows, limiter) -> None:
         user = message.from_user
         if not user:
             return
-        gate = await check_access_gates(client, store, user.id)
+        gate = await check_access_gates(client, store, user.id, user.first_name or "User")
         if gate:
             text, kb = gate
             await send_styled_message(client, message.chat.id, text, reply_markup=kb, disable_web_page_preview=True)
@@ -216,6 +219,13 @@ def register_generate_handlers(app: PyroClient, store, flows, limiter) -> None:
         owner_id, action, arg = parsed
         if query.from_user.id != owner_id:
             await query.answer("This button belongs to another user.", show_alert=True)
+            return
+
+        gate = await check_access_gates(client, store, owner_id, query.from_user.first_name or "User")
+        if gate:
+            gtext, gkb = gate
+            await query.answer("Join required channel first!", show_alert=True)
+            await _edit_or_send(client, query, gtext, gkb)
             return
 
         if action == "xexport":
