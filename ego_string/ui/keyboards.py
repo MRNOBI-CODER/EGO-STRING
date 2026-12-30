@@ -9,6 +9,20 @@ from ego_string.ui.botapi_style import NATIVE_STYLE_SUPPORTED, VALID_STYLES
 from ego_string.ui.fonts import stylize
 
 
+from urllib.parse import urlparse
+
+
+def _is_valid_https_url(url: str) -> bool:
+    raw = (url or "").strip()
+    if not raw.startswith("https://") or any(ch in raw for ch in (" ", "<", ">", "\n", "\r", '"', "'")):
+        return False
+    try:
+        parsed = urlparse(raw)
+        return parsed.scheme == "https" and bool(parsed.netloc) and "." in parsed.netloc
+    except Exception:
+        return False
+
+
 def styled_btn(
     text: str,
     callback_data: Optional[str] = None,
@@ -117,7 +131,7 @@ def generate_menu_keyboard(user_id: int, web_url: str = "") -> InlineKeyboardMar
             ),
         ],
     ]
-    if web_url and web_url.startswith("https://"):
+    if _is_valid_https_url(web_url):
         rows.append(
             [
                 styled_btn(
@@ -140,7 +154,7 @@ def generate_menu_keyboard(user_id: int, web_url: str = "") -> InlineKeyboardMar
 
 def generation_error_keyboard(user_id: int, web_url: str = "") -> InlineKeyboardMarkup:
     rows = []
-    if web_url and web_url.startswith("https://"):
+    if _is_valid_https_url(web_url):
         rows.append(
             [
                 styled_btn(
