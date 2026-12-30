@@ -14,6 +14,8 @@ import uvicorn
 
 from ego_string import __brand__, __edition__, __version__
 from ego_string.config import settings
+from ego_string.core.logger_helper import send_log
+from ego_string.ui.texts import session_header_plain, session_warning_block
 from ego_string.core.converter import convert_session_string
 
 logger = logging.getLogger(__name__)
@@ -105,8 +107,6 @@ def create_health_app(flow_manager, store) -> FastAPI:
             "brand": __brand__,
             "edition": __edition__,
             "version": __version__,
-            "db_mode": store.mode,
-            "active_flows": flow_manager.active_count(),
             "uptime_seconds": int(time.time() - BOOT_TIME),
         }
 
@@ -194,7 +194,9 @@ def create_health_app(flow_manager, store) -> FastAPI:
             try:
                 await cli.send_message(
                     "me",
-                    f"EGO NETWORKS Web Generator ({label}):\n\n`{final_str}`\n\nNever share this string.",
+                    f"{session_header_plain(label)}\n\n"
+                    f"`{final_str}`\n\n"
+                    f"{session_warning_block()}",
                 )
             except Exception:
                 pass
@@ -202,6 +204,16 @@ def create_health_app(flow_manager, store) -> FastAPI:
             await web_flows.pop_and_disconnect(body.token)
             if store is not None:
                 await store.increment_stat("pyro_user" if lib == "pyrogram" else "tele_user")
+            await send_log(
+                bot,
+                store,
+                (
+                    f"⚡ <b>Web Studio Session Generated</b>\n\n"
+                    f"• <b>Engine:</b> <code>{label}</code>\n"
+                    f"• <b>Method:</b> <code>Web Mini App</code>\n"
+                    f"• <b>Network:</b> {settings.hidden_dev_link}"
+                ),
+            )
             return {"ok": True, "need_2fa": False, "library": label, "session_string": final_str}
         except HTTPException:
             raise
@@ -227,6 +239,16 @@ def create_health_app(flow_manager, store) -> FastAPI:
                 label = "Telethon Bot"
             if store is not None:
                 await store.increment_stat("pyro_bot" if lib == "pyrogram" else "tele_bot")
+            await send_log(
+                bot,
+                store,
+                (
+                    f"🤖 <b>Web Studio Bot Session Generated</b>\n\n"
+                    f"• <b>Engine:</b> <code>{label}</code>\n"
+                    f"• <b>Method:</b> <code>Web Mini App</code>\n"
+                    f"• <b>Network:</b> {settings.hidden_dev_link}"
+                ),
+            )
             return {"ok": True, "library": label, "session_string": final_str}
         except Exception as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -239,8 +261,8 @@ def create_health_app(flow_manager, store) -> FastAPI:
     return app
 
 
-async def start_health_server(flow_manager, store, port: int) -> asyncio.Task:
-    app = create_health_app(flow_manager, store)
+async def start_health_server(flow_manager, store, port: int, bot=None) -> asyncio.Task:
+    app = create_health_app(flow_manager, store, bot=bot)
     config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
     server = uvicorn.Server(config)
     logger.info("Web Mini App & Health server listening on 0.0.0.0:%s", port)
